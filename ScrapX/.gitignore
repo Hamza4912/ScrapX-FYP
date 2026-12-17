@@ -1,0 +1,28 @@
+# Build output
+bin/
+obj/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.cache
+
+# Development configuration
+appsettings.Development.json
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+secrets.json
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local configuration containing secrets
+ScrapX/appsettings.Development.json
