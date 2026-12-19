@@ -25,11 +25,14 @@ builder.Services.AddDbContext<ScrapXContext>(options =>
 
 // Authentication and authorization
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
+builder.Services.Configure<AzureBlobStorageOptions>(builder.Configuration.GetSection("AzureBlobStorage"));
 builder.Services.AddSingleton<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IQualityGradeService, QualityGradeService>();
+builder.Services.AddScoped<IBusinessVerificationService, BusinessVerificationService>();
+builder.Services.AddScoped<IPhotoStorage, AzureBlobPhotoStorage>();
 
 
 
