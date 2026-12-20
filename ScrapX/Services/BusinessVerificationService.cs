@@ -16,6 +16,8 @@ public interface IBusinessVerificationService
     Task<List<VerificationQueueItemDto>> GetQueueAsync(string status);
     Task<VerificationQueueItemDto> ReviewAsync(int adminUserId, int businessId, ReviewVerificationRequest request);
     Task<BusinessPhotoDto> AddPhotoAsync(int userId, IFormFile file, CancellationToken cancellationToken);
+    Task<List<PinnedCategoryDto>> GetPinnedCategoriesAsync(int userId);
+    Task<List<PinnedCategoryDto>> SetPinnedCategoriesAsync(int userId, SetPinnedCategoriesRequest request);
 }
 
 public class BusinessVerificationService(
@@ -173,6 +175,50 @@ public class BusinessVerificationService(
         return ToDto(photo);
     }
 
+    public async Task<List<PinnedCategoryDto>> GetPinnedCategoriesAsync(int userId)
+    {
+        var business = await db.BusinessProfiles
+            .Include(b => b.BusinessPinnedMaterials).ThenInclude(p => p.Category)
+            .FirstOrDefaultAsync(b => b.UserId == userId)
+            ?? throw AppException.NotFound("Business profile not found.");
+
+        return business.BusinessPinnedMaterials.OrderBy(p => p.SortOrder)
+            .Select(ToPinnedDto).ToList();
+    }
+
+    public async Task<List<PinnedCategoryDto>> SetPinnedCategoriesAsync(
+        int userId,
+        SetPinnedCategoriesRequest request)
+    {
+        var business = await db.BusinessProfiles
+            .Include(b => b.BusinessPinnedMaterials)
+            .FirstOrDefaultAsync(b => b.UserId == userId)
+            ?? throw AppException.NotFound("Business profile not found.");
+
+        var categoryIds = request.CategoryIds.Distinct().ToList();
+        if (categoryIds.Count > 20)
+            throw AppException.BadRequest("A business can pin at most 20 categories.");
+
+        var activeIds = await db.MaterialCategories
+            .Where(c => categoryIds.Contains(c.CategoryId) && c.IsActive)
+            .Select(c => c.CategoryId).ToListAsync();
+        if (activeIds.Count != categoryIds.Count)
+            throw AppException.BadRequest("All pinned categories must be active and exist.");
+
+        db.BusinessPinnedMaterials.RemoveRange(business.BusinessPinnedMaterials);
+        business.BusinessPinnedMaterials.Clear();
+        foreach (var categoryId in categoryIds.Select((id, index) => (id, index)))
+            business.BusinessPinnedMaterials.Add(new BusinessPinnedMaterial
+            {
+                BusinessId = business.BusinessId,
+                CategoryId = categoryId.id,
+                SortOrder = categoryId.index
+            });
+
+        await db.SaveChangesAsync();
+        return await GetPinnedCategoriesAsync(userId);
+    }
+
     private async Task<BusinessProfile> GetOwnedBusinessAsync(int userId)
         => await db.BusinessProfiles
             .Include(b => b.BusinessPhotos)
@@ -254,5 +300,12 @@ public class BusinessVerificationService(
         PhotoId = photo.PhotoId,
         PhotoUrl = photo.PhotoUrl,
         UploadedAt = photo.UploadedAt
+    };
+
+    private static PinnedCategoryDto ToPinnedDto(BusinessPinnedMaterial pinned) => new()
+    {
+        CategoryId = pinned.CategoryId,
+        NameEn = pinned.Category.NameEn,
+        SortOrder = pinned.SortOrder
     };
 }
