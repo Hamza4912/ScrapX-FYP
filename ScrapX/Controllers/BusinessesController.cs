@@ -38,4 +38,14 @@ public class BusinessesController(IBusinessVerificationService businesses) : Con
         var photo = await businesses.AddPhotoAsync(User.GetUserId(), file, cancellationToken);
         return StatusCode(StatusCodes.Status201Created, photo);
     }
+
+    [HttpGet("pinned-categories")]
+    [ProducesResponseType(typeof(List<PinnedCategoryDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetPinnedCategories()
+        => Ok(await businesses.GetPinnedCategoriesAsync(User.GetUserId()));
+
+    [HttpPut("pinned-categories")]
+    [ProducesResponseType(typeof(List<PinnedCategoryDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> SetPinnedCategories(SetPinnedCategoriesRequest request)
+        => Ok(await businesses.SetPinnedCategoriesAsync(User.GetUserId(), request));
 }
