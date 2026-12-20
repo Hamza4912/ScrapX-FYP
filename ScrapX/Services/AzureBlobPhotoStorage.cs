@@ -14,6 +14,7 @@ public class AzureBlobStorageOptions
 public interface IPhotoStorage
 {
     Task<string> UploadBusinessPhotoAsync(int businessId, IFormFile file, CancellationToken cancellationToken);
+    Task<string> UploadAsync(string folder, IFormFile file, CancellationToken cancellationToken);
 }
 
 public class AzureBlobPhotoStorage(
@@ -26,6 +27,12 @@ public class AzureBlobPhotoStorage(
         int businessId,
         IFormFile file,
         CancellationToken cancellationToken)
+        => await UploadAsync($"businesses/{businessId}", file, cancellationToken);
+
+    public async Task<string> UploadAsync(
+        string folder,
+        IFormFile file,
+        CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(_options.ConnectionString))
             throw new InvalidOperationException("Azure Blob Storage is not configured.");
@@ -34,7 +41,7 @@ public class AzureBlobPhotoStorage(
         await container.CreateIfNotExistsAsync(cancellationToken: cancellationToken);
 
         var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
-        var blobName = $"businesses/{businessId}/{Guid.NewGuid():N}{extension}";
+        var blobName = $"{folder}/{Guid.NewGuid():N}{extension}";
         var blob = container.GetBlobClient(blobName);
 
         await using var stream = file.OpenReadStream();
@@ -43,7 +50,7 @@ public class AzureBlobPhotoStorage(
             HttpHeaders = new BlobHttpHeaders { ContentType = file.ContentType }
         }, cancellationToken);
 
-        logger.LogInformation("Uploaded business photo for business {BusinessId} as {BlobName}", businessId, blobName);
+        logger.LogInformation("Uploaded photo to folder {Folder} as {BlobName}", folder, blobName);
         return blob.CanGenerateSasUri
             ? blob.GenerateSasUri(BlobSasPermissions.Read, DateTimeOffset.UtcNow.AddDays(1)).ToString()
             : blob.Uri.ToString();
