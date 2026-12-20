@@ -33,6 +33,7 @@ builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IQualityGradeService, QualityGradeService>();
 builder.Services.AddScoped<IBusinessVerificationService, BusinessVerificationService>();
 builder.Services.AddScoped<IPhotoStorage, AzureBlobPhotoStorage>();
+builder.Services.AddScoped<IScrapRequestService, ScrapRequestService>();
 
 
 
